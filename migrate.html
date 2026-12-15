@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>روا | نقل المكتبة</title><style>body{background:#0e1110;color:#e6e2d8;font:16px system-ui;max-width:550px;margin:40px auto;padding:20px}form{display:grid;gap:12px}input,button{font:inherit;padding:12px;border:1px solid #52675c;border-radius:10px;background:#18211c;color:inherit}button{background:#314c3e;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#d2bd91}</style><h1>رِوا — نقل المكتبة</h1><p>سجّل الدخول بنفس البريد في الحسابين. النقل ينسخ البيانات فقط، ولا يحذف أي سجل قديم ولا يستبدل سجلاً موجوداً مختلفاً.</p><form id="form"><label>البريد الإلكتروني</label><input id="email" type="email" required dir="ltr"><label>كلمة مرور Supabase القديمة</label><input id="oldPass" type="password" required><label>كلمة مرور Firebase الجديدة</label><input id="newPass" type="password" required><button id="go">فحص ونسخ البيانات</button></form><pre id="status" role="status"></pre><a href="./index.html">فتح روا</a><script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
+import {auth,db,scope} from './firebase-client.js';
+import {signInWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {doc,runTransaction,getDocFromServer} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const URL='https://mvtainznirxuifaeynbr.supabase.co';
+const KEY='sb_publishable_tOyHfonNRg0QHheYokbSwQ_3sHynM7U';
+const old=createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const tables=['books','reading_sessions','reading_challenges','reading_quotes','reading_journal'];
+const $=id=>document.getElementById(id),out=$('status');
+const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+$('form').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;out.textContent='جارٍ التحقق من الحسابين…';try{
+ const email=$('email').value.trim();
+ const login=await old.auth.signInWithPassword({email,password:$('oldPass').value});if(login.error)throw login.error;
+ const firebase=await signInWithEmailAndPassword(auth,email,$('newPass').value);
+ if(login.data.user.email.toLowerCase()!==firebase.user.email.toLowerCase())throw Error('البريد مختلف');
+ const uid=firebase.user.uid,owner=login.data.user.id;
+ $('oldPass').value='';$('newPass').value='';
+ const plan=[];
+ for(const table of tables){let rows=[];for(let i=0;;i+=500){const {data,error}=await old.from(table).select('*').eq('user_id',owner).order(table==='reading_challenges'?'year':'id',{ascending:true}).range(i,i+499);if(error)throw error;rows.push(...data);if(data.length<500)break}
+ for(const record of rows){const id=table==='reading_challenges'?String(record.year):String(record.id);const data={...record,id,user_id:uid};if(table==='books')data.deleted=record.deleted??false;plan.push({table,id,data})}
+ out.textContent+='\n'+table+': '+rows.length;
+ }
+ if(!confirm('عدد السجلات '+plan.length+' — هل تبدأ النسخ؟'))return;
+ let copied=0,identical=0,conflicts=0,failed=0;
+ for(const {table,id,data} of plan){try{if(auth.currentUser?.uid!==uid)throw Error('Account changed');const ref=doc(scope(uid,table),id);const result=await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(snap.exists())return equal(snap.data(),data)?'same':'conflict';tx.set(ref,data);return 'copied'});if(result==='copied'||result==='same'){const check=await getDocFromServer(ref);if(!check.exists()||!equal(check.data(),data))throw Error('Verification mismatch');if(result==='copied')copied++;else identical++}else conflicts++}catch(err){failed++;console.error(table,id,err)}out.textContent='تم النسخ: '+copied+'\nمطابق مسبقاً: '+identical+'\nتعارضات محفوظة دون تغيير: '+conflicts+'\nفشل: '+failed+'\nالإجمالي: '+plan.length}
+ out.textContent+='\n'+(failed||conflicts?'النقل غير مكتمل؛ لا تحذف القاعدة القديمة.':'اكتمل النسخ والتحقق من السجلات. احتفظ بالقاعدة القديمة حتى اختبار التطبيق.');
+ }catch(err){out.textContent+='\nتعذّر النقل: '+(err.message||err.code||'خطأ غير معروف')}finally{$('oldPass').value='';$('newPass').value='';await old.auth.signOut();$('go').disabled=false}};
+</script></html>
