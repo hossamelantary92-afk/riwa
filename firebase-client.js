@@ -50,3 +50,20 @@ export function createFirebaseClient(){
  signOut:async()=>{try{await signOut(auth);return {error:null}}catch(error){return {error}}}
  },channel:()=>({on(event,config,fn){this.fn=fn;return this},subscribe(status){const uid=auth.currentUser?.uid;this.unsubscribe=onSnapshot(scope(uid,'books'),snapshot=>{for(const change of snapshot.docChanges()){const data=row(change.doc);this.fn({eventType:change.type==='removed'?'DELETE':change.type==='added'?'INSERT':'UPDATE',new:data,old:data})}status('SUBSCRIBED')},()=>status('CHANNEL_ERROR'));return this}}),removeChannel:c=>c.unsubscribe?.()};
 }
+
+export async function saveReadingSession({bookId,seconds,lastPage,sessionId}){
+ const uid=auth.currentUser?.uid;if(!uid)throw Error('Not signed in');
+ if(!Number.isInteger(seconds)||seconds<1)throw Error('Invalid duration');
+ const bookRef=doc(scope(uid,'books'),bookId),sessionRef=doc(scope(uid,'reading_sessions'),sessionId);
+ return runTransaction(db,async tx=>{
+ const oldSession=await tx.get(sessionRef),snap=await tx.get(bookRef);
+ if(oldSession.exists())return row(oldSession);
+ if(!snap.exists()||snap.data().deleted)throw Error('Book unavailable');
+ const book=snap.data(),current=Number(book.current_page)||0,total=Number(book.page_count)||0;
+ if(lastPage!==null&&(!Number.isInteger(lastPage)||lastPage<current||(total>0&&lastPage>total)))throw Error('Invalid page');
+ const now=stamp(),data={id:sessionRef.id,user_id:uid,book_id:bookId,duration_seconds:seconds,pages_read:lastPage===null?0:lastPage-current,created_at:now,updated_at:now};
+ tx.set(sessionRef,data);
+ if(lastPage!==null)tx.update(bookRef,{current_page:lastPage,updated_at:new Date(Math.max(Date.now(),Date.parse(book.updated_at||'')+1||0)).toISOString()});
+ return data;
+ });
+}
