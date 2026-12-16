@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "رِوا | RIWA",
+  "short_name": "رِوا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151612",
+  "theme_color": "#151612",
+  "icons": [
+    {
+      "src": "./riwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
