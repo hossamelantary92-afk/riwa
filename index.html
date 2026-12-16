@@ -1102,10 +1102,10 @@ body #riwaNav[hidden],body.riwa-session-mode #riwaNav{display:none!important}
 body.riwa-signed-in .wrap{padding-bottom:84px!important}body.riwa-signed-in.riwa-session-mode .wrap{padding-bottom:20px!important}
 @media(max-width:760px){
 :root{--riwa-safe-top:env(safe-area-inset-top,0px)}
-@media(display-mode:standalone){:root{--riwa-safe-top:max(44px,env(safe-area-inset-top,0px))}} 
-html{scroll-padding-top:var(--riwa-safe-top);scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+/* Use the native safe-area inset without a redundant standalone minimum. */ 
+html{scroll-padding-top:var(--riwa-safe-top);scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 #riwaStatusShield{position:fixed;top:0;left:0;right:0;height:var(--riwa-safe-top);background:#151612;z-index:9999;pointer-events:none}
-body.riwa-signed-in .wrap{padding-top:var(--riwa-safe-top)!important;padding-left:max(var(--content-gutter,12px),env(safe-area-inset-left,0px))!important;padding-right:max(var(--content-gutter,12px),env(safe-area-inset-right,0px))!important;padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))!important}
+body.riwa-signed-in .wrap{padding-top:var(--riwa-safe-top)!important;padding-left:max(var(--content-gutter,12px),env(safe-area-inset-left,0px))!important;padding-right:max(var(--content-gutter,12px),env(safe-area-inset-right,0px))!important;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
 body.riwa-signed-in #riwaNav{width:100%;left:0;right:0;bottom:0;transform:none;border-radius:15px 15px 0 0;padding:4px max(6px,env(safe-area-inset-right,0px)) 4px max(6px,env(safe-area-inset-left,0px));background:#20231c;bottom:env(safe-area-inset-bottom,0px);border-radius:15px;box-shadow:0 -5px 24px #0004}
 body.riwa-signed-in:not(.riwa-session-mode) #riwaBottomShield{position:fixed;bottom:0;left:0;right:0;height:env(safe-area-inset-bottom,0px);background:#151612;z-index:29;pointer-events:none}
 body.riwa-signed-in #riwaNav a{min-height:44px}
