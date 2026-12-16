@@ -1102,7 +1102,8 @@ body #riwaNav[hidden],body.riwa-session-mode #riwaNav{display:none!important}
 body.riwa-signed-in .wrap{padding-bottom:84px!important}body.riwa-signed-in.riwa-session-mode .wrap{padding-bottom:20px!important}
 @media(max-width:760px){
 :root{--riwa-safe-top:env(safe-area-inset-top,0px)}
-/* Use the native safe-area inset without a redundant standalone minimum. */ 
+/* Compact fallback for iOS standalone when WebKit reports a zero top inset. */
+@media(display-mode:standalone) and (orientation:portrait){:root{--riwa-safe-top:max(32px,env(safe-area-inset-top,0px))}} 
 html{scroll-padding-top:var(--riwa-safe-top);scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 #riwaStatusShield{position:fixed;top:0;left:0;right:0;height:var(--riwa-safe-top);background:#151612;z-index:9999;pointer-events:none}
 body.riwa-signed-in .wrap{padding-top:var(--riwa-safe-top)!important;padding-left:max(var(--content-gutter,12px),env(safe-area-inset-left,0px))!important;padding-right:max(var(--content-gutter,12px),env(safe-area-inset-right,0px))!important;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
