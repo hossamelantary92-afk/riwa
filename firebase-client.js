@@ -67,3 +67,20 @@ export async function saveReadingSession({bookId,seconds,lastPage,sessionId}){
  return data;
  });
 }
+
+export async function saveBookProgress({bookId,lastPage,expectedPage}){
+ const uid=auth.currentUser?.uid;
+ if(!uid)throw Object.assign(Error('Not signed in'),{code:'unauthenticated'});
+ const ref=doc(scope(uid,'books'),String(bookId));
+ return runTransaction(db,async tx=>{
+  const snap=await tx.get(ref);
+  if(!snap.exists()||snap.data().deleted)throw Object.assign(Error('Book unavailable'),{code:'not-found'});
+  const b=snap.data(),total=Number(b.page_count)||0,current=Number(b.current_page)||0;
+  if(!Number.isInteger(lastPage)||lastPage<0||lastPage>total)throw Object.assign(Error('Invalid page'),{code:'invalid-argument'});
+  if(current!==expectedPage&&current!==lastPage)throw Object.assign(Error('Progress changed'),{code:'progress-conflict'});
+  const patch={current_page:lastPage,updated_at:new Date(Math.max(Date.now(),Date.parse(b.updated_at||'')+1||0)).toISOString()};
+  if(b.status==='toread'&&lastPage>0){patch.status='reading';patch.started_at=b.started_at||stamp().slice(0,10)}
+  tx.update(ref,patch);
+  return {...b,...patch,id:snap.id};
+ });
+}
