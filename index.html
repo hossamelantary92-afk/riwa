@@ -672,7 +672,7 @@ body.riwa-signed-in .site-header .actions button#addButton.riwa-add:not([hidden]
 #riwaHomeSummary .riwa-stat span{font-weight:400!important;color:#dfd2bb!important}
 #riwaHomeSummary .riwa-stat strong{font-size:23px!important;font-weight:700!important}
 #continueReading .title-row h2,#riwaHomeSummary .title-row h2{font-size:20px!important;font-weight:700!important}
-@media(max-width:600px){#riwaWelcome{height:134px;border-radius:12px}#riwaWelcome img{object-position:42% center}#riwaWelcome:after{background:linear-gradient(90deg,transparent,#101b1477 40%,#101b14b0 75%)}.riwa-welcome-copy{width:66%;margin:0 4% 0 auto;padding:8px}.riwa-welcome-copy h2{font-size:20px}#currentReadingList .riwa-current-card{padding:12px!important;gap:12px!important}#currentReadingList .riwa-current-card .riwa-current-cover{width:72px!important;flex-basis:72px!important}#currentReadingList .riwa-current-body h3{font-size:15px!important}#riwaHomeSummary .riwa-stat{min-height:88px!important}#riwaHomeSummary .riwa-stat strong{font-size:18px!important}#riwaHomeSummary .riwa-stat svg{width:21px!important;height:21px!important}}
+@media(max-width:600px){#currentReadingList .riwa-current-card{padding:12px!important;gap:12px!important}#currentReadingList .riwa-current-card .riwa-current-cover{width:72px!important;flex-basis:72px!important}#currentReadingList .riwa-current-body h3{font-size:15px!important}#riwaHomeSummary .riwa-stat{min-height:88px!important}#riwaHomeSummary .riwa-stat strong{font-size:18px!important}#riwaHomeSummary .riwa-stat svg{width:21px!important;height:21px!important}}
 </style><style id="riwa-design-system">
 :root{--riwa-bg:#151612;--riwa-panel:#24241e;--riwa-inset:#1b1c17;--riwa-border:#514a38;--riwa-text:#f1e5cf;--riwa-muted:#c4b9a4;--riwa-accent:#c9a76a;--riwa-action:#3b5940;--riwa-wine:#49292c;--riwa-wood:#3e3023;--cream:var(--riwa-text);--muted:var(--riwa-muted);--gold:var(--riwa-accent);--ink:#181912;--line:var(--riwa-border);--riwa-line:var(--riwa-border)}
 html{color-scheme:dark}body,body.riwa-signed-in{background:var(--riwa-bg)!important;color:var(--riwa-text)!important}
@@ -1081,6 +1081,20 @@ body.riwa-signed-in #riwaHomeSummary .riwa-stat strong{font-size:18px!important;
 body.riwa-signed-in #riwaHomeSummary .riwa-stat svg{width:20px!important;height:20px!important}
 body.riwa-signed-in #riwaHomeSummary .riwa-stat span{font-size:10px!important}
 
+}
+@media(max-width:600px){
+  body.riwa-signed-in:has(#riwaWelcome:not([hidden])) .site-header .brand-copy > small { display:none!important; }
+  #riwaWelcome { height:100px; border-radius:12px; }
+  #riwaWelcome img { object-position:42% 47%; }
+  #riwaWelcome::after { background:linear-gradient(90deg,transparent 22%,#101b1477 52%,#101b14ad 100%); }
+  #riwaWelcome .riwa-welcome-copy {
+    width:66%;
+    margin:0 4% 0 auto;
+    padding:4px 2px;
+    transform:none;
+  }
+  #riwaWelcome .riwa-welcome-copy h2 { font-size:18px!important; line-height:1.45; }
+  body.riwa-signed-in #continueReading .title-row { margin-top:0!important; }
 }
 </style><style id="riwa-premium-shell">
 body:not(.riwa-signed-in) .site-header,body:not(.riwa-signed-in) #riwaSidebar,body:not(.riwa-signed-in) #library .hero,body:not(.riwa-signed-in) #riwaNav{display:none!important}
