@@ -51,7 +51,39 @@ export function createFirebaseClient(){
  },channel:()=>({on(event,config,fn){this.fn=fn;return this},subscribe(status){const uid=auth.currentUser?.uid;this.unsubscribe=onSnapshot(query(scope(uid,'books'),where('deleted','==',false)),{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.hasPendingWrites)return;if(!snapshot.metadata.fromCache){this.fn({eventType:'SNAPSHOT',rows:snapshot.docs.map(row)});status('SUBSCRIBED')}else{status('CACHE');if(snapshot.size)this.fn({eventType:'CACHE_SNAPSHOT',rows:snapshot.docs.map(row)})}},error=>status(error.code==='resource-exhausted'?'QUOTA':'CHANNEL_ERROR'));return this}}),removeChannel:c=>c.unsubscribe?.()};
 }
 
-export async function saveReadingSession({bookId,seconds,lastPage,sessionId}){
+function nextBookVersion(book) {
+ return new Date(Math.max(Date.now(), Date.parse(book.updated_at || '') + 1 || 0)).toISOString();
+}
+
+function finishedBookPatch(book, day) {
+ return {
+  status:'read',
+  current_page:Number(book.page_count) || Number(book.current_page) || 0,
+  finished_at:day,
+  started_at:book.started_at || day,
+  target_finish:null,
+ };
+}
+
+export async function setReadingStatus({bookId,status,day}) {
+ const uid = auth.currentUser?.uid;
+ if (!uid) throw Object.assign(Error('Not signed in'), {code:'unauthenticated'});
+ const ref = doc(scope(uid,'books'), String(bookId));
+ return runTransaction(db, async tx => {
+  const snap = await tx.get(ref);
+  if (!snap.exists() || snap.data().deleted) throw Object.assign(Error('Book unavailable'), {code:'not-found'});
+  const book = row(snap);
+  const starting = status === 'reading' && book.status === 'toread';
+  const completed = status === 'read' && book.status === 'reading';
+  if (!starting && !completed) return {book, completed:false};
+  const patch = starting ? {status, started_at:book.started_at || day} : finishedBookPatch(book, day);
+  patch.updated_at = nextBookVersion(book);
+  tx.update(ref, patch);
+  return {book:{...book,...patch}, completed};
+ });
+}
+
+export async function saveReadingSession({bookId,seconds,lastPage,sessionId,day}){
  const uid=auth.currentUser?.uid;if(!uid)throw Error('Not signed in');
  if(!Number.isInteger(seconds)||seconds<1)throw Error('Invalid duration');
  const bookRef=doc(scope(uid,'books'),bookId),sessionRef=doc(scope(uid,'reading_sessions'),sessionId);
@@ -63,12 +95,19 @@ export async function saveReadingSession({bookId,seconds,lastPage,sessionId}){
  if(lastPage!==null&&(!Number.isInteger(lastPage)||lastPage<current||(total>0&&lastPage>total)))throw Error('Invalid page');
  const now=stamp(),data={id:sessionRef.id,user_id:uid,book_id:bookId,duration_seconds:seconds,pages_read:lastPage===null?0:lastPage-current,created_at:now,updated_at:now};
  tx.set(sessionRef,data);
- if(lastPage!==null)tx.update(bookRef,{current_page:lastPage,updated_at:new Date(Math.max(Date.now(),Date.parse(book.updated_at||'')+1||0)).toISOString()});
- return data;
+ const starting = Boolean(day && book.status === 'toread');
+ if (lastPage === null && !starting) return data;
+ const completed = Boolean(day && total > 0 && lastPage === total && book.status !== 'read');
+ const patch = {updated_at:nextBookVersion(book)};
+ if (lastPage !== null) patch.current_page = lastPage;
+ if (completed) Object.assign(patch, finishedBookPatch(book, day));
+ else if (starting) Object.assign(patch, {status:'reading', started_at:book.started_at || day});
+ tx.update(bookRef, patch);
+ return day ? {...data,book:{...book,...patch,id:snap.id},completed} : data;
  });
 }
 
-export async function saveBookProgress({bookId,lastPage,expectedPage}){
+export async function saveBookProgress({bookId,lastPage,expectedPage,day}){
  const uid=auth.currentUser?.uid;
  if(!uid)throw Object.assign(Error('Not signed in'),{code:'unauthenticated'});
  const ref=doc(scope(uid,'books'),String(bookId));
@@ -77,10 +116,18 @@ export async function saveBookProgress({bookId,lastPage,expectedPage}){
   if(!snap.exists()||snap.data().deleted)throw Object.assign(Error('Book unavailable'),{code:'not-found'});
   const b=snap.data(),total=Number(b.page_count)||0,current=Number(b.current_page)||0;
   if(!Number.isInteger(lastPage)||lastPage<0||lastPage>total)throw Object.assign(Error('Invalid page'),{code:'invalid-argument'});
-  if(current!==expectedPage&&current!==lastPage)throw Object.assign(Error('Progress changed'),{code:'progress-conflict'});
-  const patch={current_page:lastPage,updated_at:new Date(Math.max(Date.now(),Date.parse(b.updated_at||'')+1||0)).toISOString()};
-  if(b.status==='toread'&&lastPage>0){patch.status='reading';patch.started_at=b.started_at||stamp().slice(0,10)}
+  if ((current!==expectedPage&&current!==lastPage) || (day&&b.status==='read'&&current!==lastPage)) {
+   throw Object.assign(Error('Progress changed'),{code:'progress-conflict'});
+  }
+  const completed = Boolean(day && total > 0 && lastPage === total && b.status !== 'read');
+  const patch = {current_page:lastPage, updated_at:nextBookVersion(b)};
+  if (completed) Object.assign(patch, finishedBookPatch(b, day));
+  else if (b.status === 'toread' && lastPage > 0) {
+   patch.status = 'reading';
+   patch.started_at = b.started_at || day || stamp().slice(0,10);
+  }
   tx.update(ref,patch);
-  return {...b,...patch,id:snap.id};
+  const book = {...b,...patch,id:snap.id};
+  return day ? {book,completed} : book;
  });
 }
