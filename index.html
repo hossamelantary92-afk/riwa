@@ -2069,6 +2069,19 @@ body .btn.riwa-start-reading {
   font-size: 12px;
 }
 .riwa-start-reading svg { flex-shrink: 0; }
+@media (max-width:760px) {
+  :is(#riwaNextCard, #riwaPlanBooks) .riwa-start-reading {
+    position: relative;
+    min-height: 36px;
+    padding-block: 4px;
+  }
+  /* Keep the touch target 44px tall around the shorter button. */
+  :is(#riwaNextCard, #riwaPlanBooks) .riwa-start-reading::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+}
 .riwa-plan-state { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; }
 #riwaPlanBooks { scroll-padding-block-start: 54px; }
 #riwaCompletion {
